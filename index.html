@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Türkiye Tarih Gezgini</title>
+<meta name="claude:search" content="Türkçe, 3 boyutlu dünya küresinde Türkiye’den 115, 35 ülkeden 175 tarihi yeri işaretleyen sanal gezi uygulaması. Bir yere dokunup üç boyutlu modelini döndürür, yakınlaştırır, drone çekimiyle izler ya da içinde yürürsünüz. Kadın, erkek ve İngilizce anlatım, zaman çizgisi, eskiden ve bugün karşılaştırması, konuşan karakterler, gerçek fotoğraflar ve podcast modu vardır. Virtual tour, sesli rehber, müze gezisi, tarih haritası.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="theme-color" content="#174a7c">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700;800&display=swap">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/studyo.css">
+</head>
+<body class="harita">
+<canvas id="tuval" aria-label="Üç boyutlu görünüm"></canvas>
+<div id="etiketler" aria-hidden="true"></div>
+
+<!-- HARİTA EKRANI -->
+<header id="ust">
+  <div class="baslik"><h1>Türkiye Tarih Gezgini</h1><p id="sayac"></p></div>
+  <div class="ara"><input id="ara" type="search" placeholder="Yer, il veya ülke ara" autocomplete="off" aria-label="Yer, il veya ülke ara"><button id="listeAc" class="dgm">Tüm yerler</button></div>
+  <nav id="bolgeler" aria-label="Bölgeler"></nav>
+</header>
+<button class="sesDgm ustSes" aria-label="Ses ayarını aç"></button>
+<section id="ucusP" hidden aria-live="off"><div class="uUst"><strong id="ucusAd"></strong><button id="ucusGec" class="ana">Geç</button></div><p id="ucusKm"></p><div class="uCiz"><i id="ucusCiz"></i></div></section>
+<div id="sesKutu" hidden><div class="sSat"><strong>Ses</strong><span class="sesYuz"></span></div><input class="kay sesKay" type="range" min="0" max="100" step="5" aria-label="Ses düzeyi"><button class="sesKapa dgm"></button><p class="not iosNot">iPhone ve iPad’de sesi kısmak için cihazın ses tuşlarını kullan.</p></div>
+<section id="liste" class="panel" hidden><div class="listeUst"><strong id="listeBaslik">Tüm yerler</strong><button class="kapat" data-kapat="liste" aria-label="Listeyi kapat"></button></div><div id="turler"></div><div id="listeIc"></div></section>
+<section id="kart" hidden><img id="kartResim" alt=""><div class="kartIc"><button class="kapat" data-kapat="kart" aria-label="Kartı kapat"></button><h2 id="kartAd"></h2><p id="kartBilgi"></p><div class="kartDgm"><button id="gez" class="ana">Gezmeye başla</button><button id="yakinGit" class="dgm">Yaklaş</button></div></div></section>
+<div id="altSol"><button id="ucakBtn" class="dgm" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M2.5 13.5l7-1.5 3.5-8 2 .5-1 7 5-1c1.6-.3 2.7.3 2.900 1 .2.7-.6 1.6-2.2 2l-5 1.2-3.5 6-1.8.4.6-5.6-4 .9-1.6 2-1.2.3z"/></svg><span>Uçak açık</span></button><button id="kesfetAc" class="ana">Keşfet</button><button id="podAc" class="dgm"><svg viewBox="0 0 24 24"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><path d="M4 14h3.5v5.5H6a2 2 0 0 1-2-2zM20 14h-3.5v5.5H18a2 2 0 0 0 2-2z"/></svg>Podcast</button><button class="dgm videoDgm"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 11l5-3v8l-5-3"/></svg>Video</button></div>
+<section id="zaman" aria-label="Zaman çizgisi"><button id="zOynat" aria-label="Çağları sırayla göster"><svg viewBox="0 0 24 24"><path d="M7 4.5v15l12.5-7.5z"/></svg></button><div class="zIc"><p><strong id="zAd"></strong><span id="zTarih"></span></p><input id="zKay" type="range" min="0" max="10" step="1" value="0" aria-label="Çağ seç"><div class="zIz" aria-hidden="true"></div></div></section>
+
+<!-- GEZİ EKRANI -->
+<header id="gUst"><button id="geri" class="dgm" aria-label="Haritaya dön"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>Harita</button><div class="gAd"><h2 id="gAd"></h2><p id="gBilgi"></p></div></header>
+<nav id="modlar" aria-label="Gezi biçimi"><button data-mod="incele">İncele</button><button data-mod="drone">Drone</button><button data-mod="yuru">Yürü</button></nav>
+<div id="ipucu" role="status"></div>
+<div id="droneCubuk"><span id="cekimAdi"></span><button id="hiz" class="dgm">1×</button><button id="kumanda" class="dgm">Kumandayı al</button></div>
+<div id="kol" aria-hidden="true"><i></i></div>
+<div id="yukselt"><button data-yuk="1" aria-label="Yüksel"><svg viewBox="0 0 24 24"><path d="M5 15l7-7 7 7"/></svg></button><button data-yuk="-1" aria-label="Alçal"><svg viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></button></div>
+<button id="kos">Koş</button>
+
+<!-- ORTAK KAMERA DÜĞMELERİ -->
+<div id="kam">
+  <button id="yak" aria-label="Yakınlaştır"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+  <button id="yukari" aria-label="Yukarı"><svg viewBox="0 0 24 24"><path d="M5 15l7-7 7 7"/></svg></button>
+  <button id="uzak" aria-label="Uzaklaştır"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+  <button id="sol" aria-label="Sola döndür"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <button id="dunya" class="hz" aria-label="Dünyayı ya da ülkeyi göster"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6"/><path d="M3.4 12h17.2M12 3.4c3.2 2.6 3.2 14.6 0 17.2M12 3.4c-3.2 2.6-3.2 14.6 0 17.2"/></svg></button>
+  <button id="saat" class="gz" aria-label="Gündüz, gün batımı, gece"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M18.7 5.3l-1.8 1.8M7.1 16.9l-1.8 1.8"/></svg></button>
+  <button id="sag" aria-label="Sağa döndür"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+  <button id="ayarAc" aria-label="Ses ve görünüm ayarları"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.3"/><circle cx="9" cy="17" r="2.3"/></svg></button>
+  <button id="asagi" aria-label="Aşağı"><svg viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></button>
+  <button id="tam" aria-label="Tam ekran"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
+</div>
+
+<!-- SESLENDİRME -->
+<div id="noktalar"></div>
+<div id="ekler"><button id="karBtn" class="dgm"></button><button id="oyunBtn" class="dgm"></button><button id="eskiBtn" class="dgm" aria-pressed="false"></button><button id="fotoBtn" class="dgm"><svg viewBox="0 0 24 24"><path d="M4 6h16v12H4zM4 15l5-4 4 3 3-2 4 3"/><circle cx="15.5" cy="9.5" r="1.3"/></svg>Fotoğraflar</button><button id="videoBtn2" class="dgm videoDgm"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 11l5-3v8l-5-3"/></svg>Video</button></div>
+<div id="sorular" hidden></div>
+<section id="oynatici"><div id="altyazi" aria-live="off"></div><div class="ilerleme" id="ilerleme"><i></i></div><div class="oyn"><button id="onceki" aria-label="Önceki yer"><svg viewBox="0 0 24 24"><path d="M18 5v14l-10-7zM6 5v14"/></svg></button><button id="oynat" aria-label="Anlatımı başlat veya durdur"></button><button id="sonraki" aria-label="Sonraki yer"><svg viewBox="0 0 24 24"><path d="M6 5v14l10-7zM18 5v14"/></svg></button><button class="sesDgm" aria-label="Ses ayarını aç"></button><button id="sesSec" class="dgm" aria-label="Anlatıcı ve altyazı seç"></button><button id="metinAc" class="dgm">Metin</button><button id="podAc2" class="dgm">Podcast</button></div></section>
+<section id="metin" class="panel" hidden><div class="listeUst"><strong id="metinAd"></strong><button class="kapat" data-kapat="metin" aria-label="Metni kapat"></button></div><div id="metinIc"></div></section>
+
+<!-- FOTOĞRAFLAR -->
+<section id="fotolar" class="panel" hidden><div class="listeUst"><strong id="fotoAd"></strong><button class="kapat" data-kapat="fotolar" aria-label="Fotoğrafları kapat"></button></div><div id="fotoIc"></div></section>
+<section id="buyuk" hidden><img id="buyukResim" alt=""><button class="kapat" data-kapat="buyuk" aria-label="Büyük fotoğrafı kapat"></button><button id="bGeri" aria-label="Önceki fotoğraf"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button id="bIleri" aria-label="Sonraki fotoğraf"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button><p id="buyukBilgi"></p></section>
+
+<!-- AYARLAR -->
+<section id="ayar" class="panel kisa" hidden><div class="listeUst"><strong>Ses ve görünüm</strong><button class="kapat" data-kapat="ayar" aria-label="Ayarları kapat"></button></div><div class="ayarIc">
+<h3 class="ayS">Ses düzeyi <span class="sesYuz"></span></h3><div class="kSat"><input class="kay sesKay" type="range" min="0" max="100" step="5" aria-label="Ses düzeyi"><button class="sesKapa dgm"></button></div><p class="not iosNot">iPhone ve iPad’de sesi kısmak için cihazın ses tuşlarını kullan.</p>
+<h3 class="ayS">Düğmelerin saydamlığı <span id="sayYuz"></span></h3><input id="sayKay" class="kay" type="range" min="0" max="85" step="5" aria-label="Düğmelerin saydamlığı">
+<h3>Uçak yolculuğu</h3><div class="sec3 sar"><button id="aUcak" aria-pressed="true"><span>Uçak açık</span></button><button id="aSon"></button><button id="aKonum">Konumumdan kalksın</button></div>
+<h3>Kim anlatsın?</h3><div id="aSes" class="sec3"></div>
+<h3>Yazılar hangi dilde?</h3><div id="aYazi" class="sec3"></div>
+<h3>Konuşma hızı</h3><div id="aHiz" class="sec3"></div>
+<h3>Sahne</h3><div class="sec3 sar"><button id="ortam" aria-pressed="true">Rüzgâr ve kuş sesi</button><button id="noktaAc" aria-pressed="true">Bilgi noktaları</button><button id="foto" class="gz yerel">Ekran fotoğrafı</button><button class="videoDgm">Video çek ve düzenle</button></div>
+<p class="not">Sesler yapay zekâ ile üretilmiş sentetik seslerdir. Kadın sesi: Ahenk Cep, Özgür Güler (CC BY 4.0). Erkek sesi: Piper, Fahrettin (CC0). İngilizce: Kokoro (Apache 2.0). Fotoğraflar: Wikimedia Commons, fotoğrafçı adları altlarında.</p></div></section>
+
+<!-- ÜLKELER -->
+<section id="ulkeler" class="panel" hidden><div class="listeUst"><strong>Ülke seç</strong><button class="kapat" data-kapat="ulkeler" aria-label="Ülke listesini kapat"></button></div><div id="ulkeIc"></div></section>
+
+<!-- KEŞFET -->
+<section id="kesfet" class="panel" hidden><div class="listeUst"><strong id="kesfetAd">Keşfet</strong><button class="kapat" data-kapat="kesfet" aria-label="Keşfet panelini kapat"></button></div><div id="kesfetIc"><button id="turBaslat" class="ana genis"></button><h3>Tarihî rotalar</h3><div id="kRota"></div><h3>Yanımda ne var?</h3><p class="not ust">Konumun yalnızca bu cihazda kullanılır, hiçbir yere gönderilmez.</p><div class="kYan"><button id="yakinBul" class="ana">Konumumu bul</button><select id="yakinIl" aria-label="Ya da ilini seç"></select></div><div id="yakinListe"></div><h3>Kazı yap</h3><div id="kKazi" class="kOyun"></div><h3>Tapınağı kur</h3><div id="kTapinak" class="kOyun"></div></div></section>
+<section id="rotaP" hidden><div class="rUst"><strong id="rotaAd"></strong><button class="kapat" id="rotaKapat" aria-label="Rotadan çık"></button></div><div id="rotaDurak"></div><p id="rotaYer"></p><div id="rotaYazi"></div><div class="rDgm"><button id="rotaOnce" aria-label="Önceki durak"><svg viewBox="0 0 24 24"><path d="M18 5v14l-10-7zM6 5v14"/></svg></button><button id="rotaOynat" aria-label="Yolculuğu sürdür veya durdur"></button><button id="rotaSonra" aria-label="Sonraki durak"><svg viewBox="0 0 24 24"><path d="M6 5v14l10-7zM18 5v14"/></svg></button><button id="rotaGez" class="ana">Burayı gez</button></div></section>
+
+<!-- OYUNLAR -->
+<section id="oyun" hidden><canvas id="kaziTuval"></canvas><header><div><strong id="oyunAd"></strong><p id="oyunNot"></p></div><button class="kapat" id="oyunKapat" aria-label="Oyundan çık"></button></header><div id="oyunAlt"></div><div id="oyunSonuc" hidden></div></section>
+
+<!-- PODCAST -->
+<section id="podcast" hidden><div class="podUst"><button class="kapat" id="podKapat" aria-label="Podcast ekranını kapat"></button></div><div class="podSahne"><img id="podResim" alt=""><div class="podBilgi"><h2 id="podAd"></h2><p id="podYer"></p></div><div id="podYazi"></div><div class="ilerleme" id="podIlerleme"><i></i></div><div class="podSure"><span id="podGecen">0:00</span><span id="podKalan"></span></div>
+<div class="podDgm"><button id="podOnce" aria-label="Önceki bölüm"><svg viewBox="0 0 24 24"><path d="M18 5v14l-10-7zM6 5v14"/></svg></button><button id="podGeri" aria-label="15 saniye geri">15<small>geri</small></button><button id="podOynat" aria-label="Çal veya durdur"></button><button id="podIleri" aria-label="15 saniye ileri">15<small>ileri</small></button><button id="podSonra" aria-label="Sonraki bölüm"><svg viewBox="0 0 24 24"><path d="M6 5v14l10-7zM18 5v14"/></svg></button></div>
+<div class="podAlt"><button id="podHiz" class="dgm">1×</button><button class="sesDgm dgm" aria-label="Ses ayarını aç"></button><button id="podUyku" class="dgm">Uyku: kapalı</button><button id="podSes" class="dgm"></button></div></div><nav id="podBolge" aria-label="Bölge seç"></nav><div id="podListe"></div></section>
+
+<!-- VİDEO: kayıt ve stüdyo -->
+<section id="kayitP" class="panel" hidden><div class="listeUst"><strong>Video</strong><button class="kapat" data-kapat="kayitP" aria-label="Video panelini kapat"></button></div><div id="kayitIc" class="ayarIc"></div></section>
+<div id="kBar" hidden><i></i><span id="kSure">0:00</span><button id="kDuraklat">Duraklat</button><button id="kDur">Bitir</button></div><div id="kSay" hidden></div><div id="kIsle" hidden>Kayıt hazırlanıyor</div>
+<section id="studyo" hidden aria-label="Video stüdyosu"><header class="sBar"><button id="sKapat" class="kapat" aria-label="Stüdyoyu kapat"></button><button id="sSifir">Yeni video</button><span class="bosluk"></span><button id="sGeri" aria-label="Geri al"><svg viewBox="0 0 24 24"><path d="M9 6L4 11l5 5M4 11h10a5 5 0 0 1 0 10h-3"/></svg></button><button id="sIleri" aria-label="Yinele"><svg viewBox="0 0 24 24"><path d="M15 6l5 5-5 5M20 11H10a5 5 0 0 0 0 10h3"/></svg></button><button id="sCikar">Kaydet</button></header>
+<div id="sOn"><canvas id="sTuval" aria-label="Video önizlemesi"></canvas></div>
+<div class="sTas"><div><button id="sBasa" aria-label="Başa dön"><svg viewBox="0 0 24 24"><path d="M18 5v14l-10-7zM6 5v14"/></svg></button><span id="sSaat">0:00</span></div><button id="sOynat" aria-label="Oynat"></button><div><button id="sUzk" aria-label="Zaman çizgisini uzaklaştır"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5M8 11h6"/></svg></button><button id="sYak" aria-label="Zaman çizgisini yakınlaştır"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5M8 11h6M11 8v6"/></svg></button></div></div>
+<div class="sZK"><div id="sZaman"><div id="sSerit"></div></div></div><div id="sAlt" hidden></div><nav id="sArac" aria-label="Düzenleme araçları"></nav>
+<div id="sMik" hidden><span id="sMikS">0:00</span><span>Konuş, kaydediliyor</span><button id="sMikDur">Bitir</button></div>
+<section id="sKutup" class="sOrt" hidden><div class="listeUst"><strong>Kayıtlarım</strong><button class="kapat" data-skapat="sKutup" aria-label="Kayıtları kapat"></button></div><div id="sKutupIc"></div></section>
+<section id="sDisa" class="sOrt" hidden><div class="listeUst"><strong>Videoyu kaydet</strong><button class="kapat" data-skapat="sDisa" aria-label="Kapat"></button></div><div id="sDisaAyar"></div><div id="sDisaIs" hidden><strong>Videon hazırlanıyor</strong><div class="sIler"><i id="sCizgi"></i></div><span id="sIsYaz"></span><span class="not">Bitene kadar bu ekranı açık tut.</span><button id="sIptal" class="dgm">Vazgeç</button></div><div id="sDisaSon" hidden><div id="sSonuc"></div><p id="sBilgi"></p><button id="sKaydet" class="ana genis">Cihaza kaydet</button><button id="sPay" class="dgm">Instagram ya da başka uygulamada paylaş</button><button id="sYeniden" class="dgm">Başka biçimde hazırla</button><p id="sNot" class="not"></p></div></section></section>
+
+<div id="perde"><img id="perdeResim" alt=""><div><strong id="perdeAd">Türkiye Tarih Gezgini</strong><span id="perdeAlt">Harita hazırlanıyor</span></div></div>
+
+<script src="js/lib/three.min.js"></script>
+<script src="js/veri/dunya-veri.js"></script>
+<script src="js/veri/harita-veri.js"></script>
+<script src="js/veri/metinler.js"></script>
+<script src="js/veri/konumlar.js"></script>
+<script src="js/veri/fotolar.js"></script>
+<script src="js/veri/karakterler.js"></script>
+<script src="js/veri/noktalar.js"></script>
+<script src="js/veri/ingilizce.js"></script>
+<script src="js/veri/sesler.js"></script>
+<script src="js/veri/kelimeler.js"></script>
+<script src="js/veri/dunya-yerler.js"></script>
+<script src="js/veri/dunya-sesler.js"></script>
+<script src="js/veri/dunya-noktalar.js"></script>
+<script src="js/veri/rotalar.js"></script>
+<script src="js/veri/sorular.js"></script>
+<script src="js/kit.js"></script>
+<script src="js/sahneler/1-marmara.js"></script>
+<script src="js/sahneler/2-ege.js"></script>
+<script src="js/sahneler/3-akdeniz.js"></script>
+<script src="js/sahneler/4-icanadolu.js"></script>
+<script src="js/sahneler/5-karadeniz.js"></script>
+<script src="js/sahneler/6-doguanadolu.js"></script>
+<script src="js/sahneler/7-guneydogu.js"></script>
+<script src="js/sahneler/dunya-0-ortak.js"></script>
+<script src="js/sahneler/dunya-1-avrupa.js"></script>
+<script src="js/sahneler/dunya-2-asya.js"></script>
+<script src="js/sahneler/dunya-3-diger.js"></script>
+<script src="js/sahneler/dunya-4-balkan-asya.js"></script>
+<script src="js/sahneler/dunya-5-yeni.js"></script>
+<script src="js/harita.js"></script>
+<script src="js/karakter.js"></script>
+<script src="js/gezi.js"></script>
+<script src="js/ses.js"></script>
+<script src="js/foto.js"></script>
+<script src="js/app.js"></script>
+<script src="js/ucak.js"></script>
+<script src="js/gorunum.js"></script>
+<script src="js/studyo/depo.js"></script>
+<script src="js/studyo/kayit.js"></script>
+<script src="js/studyo/muzik.js"></script>
+<script src="js/studyo/studyo.js"></script>
+<script src="js/podcast.js"></script>
+<script src="js/rota.js"></script>
+<script src="js/kazi.js"></script>
+<script src="js/tapinak.js"></script>
+<script src="js/kesfet.js"></script>
+</body>
+</html>
